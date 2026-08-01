@@ -45,6 +45,13 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
   min-height: 48px;
 }
 .field-input:focus { border-color: var(--indigo); }
+/* 네이티브 date 입력은 고유 최소폭이 커서 iOS 웹뷰에서 컨테이너를 넘친다 */
+.field { min-width: 0; }
+input.field-input[type='date'] {
+  min-width: 0; max-width: 100%; display: block;
+  -webkit-appearance: none; appearance: none;
+}
+.field-input::-webkit-date-and-time-value { text-align: left; }
 .field-input::-webkit-calendar-picker-indicator { opacity: 0.55; }
 .error-msg { font-size: 13px; color: #d6455d; }
 
