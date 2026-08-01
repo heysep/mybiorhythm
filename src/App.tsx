@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BannerAd } from './ads/BannerAd';
 import { AD_GROUP_ID } from './ads/config';
+import { bumpInterstitial } from './ads/interstitial';
 import { DEEP_LINK, STORAGE_BIRTH } from './config';
 import {
   CYCLES,
@@ -102,6 +103,7 @@ export function App() {
   const [shareMsg, setShareMsg] = useState('');
 
   const submit = () => {
+    bumpInterstitial(2);
     if (!isValidBirth(input, today)) {
       setError('1900년 이후, 오늘 이전의 생년월일을 선택해 주세요.');
       return;
