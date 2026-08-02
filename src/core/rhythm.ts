@@ -81,6 +81,97 @@ export function adviceFor(score: number, hasCritical: boolean): string {
   return '오늘은 휴식과 재충전에 시간을 내보는 건 어떨까요.';
 }
 
+/** 연속 곡선용 — 소수 경과일 허용(그래프 부드럽게 그리기) */
+export function rhythmValueAt(daysFloat: number, period: number): number {
+  return Math.sin((2 * Math.PI * daysFloat) / period);
+}
+
+export interface CurvePoint {
+  /** 오늘 기준 오프셋(소수 가능) */
+  t: number;
+  physical: number;
+  emotional: number;
+  intellectual: number;
+}
+
+/**
+ * 오늘을 0으로 두고 [from, to] 구간을 stepsPerDay 해상도로 샘플링한 곡선.
+ * 하루 1점으로 꺾은선을 그리면 사인파가 각져 보여서 보간 대신 실제 값을 더 촘촘히 뽑는다.
+ */
+export function buildCurve(
+  birthIso: string,
+  todayIso: string,
+  from = -7,
+  to = 7,
+  stepsPerDay = 6,
+): CurvePoint[] {
+  const base = daysSinceBirth(birthIso, todayIso);
+  const out: CurvePoint[] = [];
+  const total = (to - from) * stepsPerDay;
+  for (let i = 0; i <= total; i++) {
+    const t = from + i / stepsPerDay;
+    const d = base + t;
+    out.push({
+      t,
+      physical: rhythmValueAt(d, PHYSICAL_PERIOD),
+      emotional: rhythmValueAt(d, EMOTIONAL_PERIOD),
+      intellectual: rhythmValueAt(d, INTELLECTUAL_PERIOD),
+    });
+  }
+  return out;
+}
+
+const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
+
+/** 'YYYY-MM-DD' → 한글 요일 한 글자 */
+export function weekdayKo(iso: string): string {
+  return WEEKDAY_KO[new Date(toUtcMs(iso)).getUTCDay()];
+}
+
+export interface OutlookDay {
+  offset: number;
+  dateIso: string;
+  weekday: string;
+  score: number;
+  criticals: CycleKey[];
+}
+
+/** 오늘부터 span일간의 종합 컨디션 전망 */
+export function weekOutlook(birthIso: string, todayIso: string, span = 7): OutlookDay[] {
+  const base = daysSinceBirth(birthIso, todayIso);
+  const out: OutlookDay[] = [];
+  for (let offset = 0; offset < span; offset++) {
+    const days = base + offset;
+    const dateIso = addDaysIso(todayIso, offset);
+    out.push({
+      offset,
+      dateIso,
+      weekday: weekdayKo(dateIso),
+      score: overallScore(days),
+      criticals: CYCLES.filter((c) => isCriticalDay(days, c.period)).map((c) => c.key),
+    });
+  }
+  return out;
+}
+
+/** 전망 구간의 최고일·최저일 (동점이면 가까운 날 우선) */
+export function bestWorst(days: OutlookDay[]): { best: OutlookDay; worst: OutlookDay } {
+  let best = days[0];
+  let worst = days[0];
+  for (const d of days) {
+    if (d.score > best.score) best = d;
+    if (d.score < worst.score) worst = d;
+  }
+  return { best, worst };
+}
+
+/** 해당 리듬이 다음으로 최고조(+100 부근)에 닿기까지 남은 일수 (오늘이면 0) */
+export function daysToPeak(days: number, period: number): number {
+  const peakPhase = Math.round(period / 4);
+  const phase = ((days % period) + period) % period;
+  return (peakPhase - phase + period) % period;
+}
+
 export interface DayPoint {
   /** 오늘 기준 오프셋 (-7..+7) */
   offset: number;

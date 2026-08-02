@@ -39,6 +39,14 @@ export function IconShare() {
   );
 }
 
+export function IconFlame() {
+  return (
+    <svg {...base} aria-hidden="true">
+      <path d="M12 3s1 2.5-.5 5C10 10.5 8 11 8 14a4 4 0 0 0 8 0c0-1.4-.6-2.4-1.2-3.3-.4.8-.9 1.3-1.6 1.6.6-2.6-.2-6.5-1.2-9.3Z" />
+    </svg>
+  );
+}
+
 export function IconRefresh() {
   return (
     <svg {...base} aria-hidden="true">

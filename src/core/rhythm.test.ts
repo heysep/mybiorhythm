@@ -9,6 +9,11 @@ import {
   isCriticalDay,
   overallScore,
   buildSeries,
+  weekOutlook,
+  bestWorst,
+  daysToPeak,
+  weekdayKo,
+  buildCurve,
   isValidBirth,
   statusLabel,
   adviceFor,
@@ -143,5 +148,50 @@ describe('문구', () => {
       expect(adviceFor(s, false).length).toBeGreaterThan(0);
     }
     expect(adviceFor(50, true)).toContain('전환일');
+  });
+});
+
+describe('이번 주 전망 / 곡선', () => {
+  it('7일치 전망을 오늘부터 만든다', () => {
+    const o = weekOutlook('1995-05-15', '2026-08-02', 7);
+    expect(o).toHaveLength(7);
+    expect(o[0].dateIso).toBe('2026-08-02');
+    expect(o[0].weekday).toBe('일');
+    expect(o[6].dateIso).toBe('2026-08-08');
+    o.forEach((d) => {
+      expect(d.score).toBeGreaterThanOrEqual(0);
+      expect(d.score).toBeLessThanOrEqual(100);
+    });
+  });
+
+  it('최고일·최저일을 고른다', () => {
+    const o = weekOutlook('1995-05-15', '2026-08-02', 7);
+    const { best, worst } = bestWorst(o);
+    expect(best.score).toBe(Math.max(...o.map((d) => d.score)));
+    expect(worst.score).toBe(Math.min(...o.map((d) => d.score)));
+  });
+
+  it('최고조까지 남은 일수는 주기 안에 있다', () => {
+    for (let d = 0; d < 40; d++) {
+      const k = daysToPeak(d, 28);
+      expect(k).toBeGreaterThanOrEqual(0);
+      expect(k).toBeLessThan(28);
+      expect((d + k) % 28).toBe(7);
+    }
+  });
+
+  it('곡선은 요청한 해상도만큼 촘촘하다', () => {
+    const c = buildCurve('1995-05-15', '2026-08-02', -7, 7, 8);
+    expect(c).toHaveLength(14 * 8 + 1);
+    expect(c[0].t).toBe(-7);
+    expect(c[c.length - 1].t).toBeCloseTo(7);
+    c.forEach((p) => {
+      expect(Math.abs(p.physical)).toBeLessThanOrEqual(1);
+    });
+  });
+
+  it('요일을 계산한다', () => {
+    expect(weekdayKo('2026-08-02')).toBe('일');
+    expect(weekdayKo('2026-08-03')).toBe('월');
   });
 });
