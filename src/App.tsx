@@ -353,12 +353,13 @@ export function App() {
       </button>
       {shareMsg !== '' && <p className="share-msg">{shareMsg}</p>}
 
-      <BannerAd adGroupId={AD_GROUP_ID} />
-
       <p className="disclaimer">
         바이오리듬은 과학적으로 검증된 이론이 아니며, 건강·의사결정의 근거가 될 수 없는 재미로 보는 참고용
         콘텐츠예요. 생년월일은 휴대폰에만 저장돼요.
       </p>
+
+      {/* 배너는 sticky라 마지막에 와야 화면 하단에 붙는다 */}
+      <BannerAd adGroupId={AD_GROUP_ID} />
     </div>
   );
 }
