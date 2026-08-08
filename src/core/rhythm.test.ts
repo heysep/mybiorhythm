@@ -17,6 +17,9 @@ import {
   isValidBirth,
   statusLabel,
   adviceFor,
+  daysToTrough,
+  daysToCritical,
+  nextTurningPoints,
 } from './rhythm';
 
 describe('daysSinceBirth', () => {
@@ -193,5 +196,32 @@ describe('이번 주 전망 / 곡선', () => {
   it('요일을 계산한다', () => {
     expect(weekdayKo('2026-08-02')).toBe('일');
     expect(weekdayKo('2026-08-03')).toBe('월');
+  });
+  it('다음 저점은 곡선이 -1에 가장 가까운 날이다', () => {
+    for (const p of [PHYSICAL_PERIOD, EMOTIONAL_PERIOD, INTELLECTUAL_PERIOD]) {
+      for (let d = 0; d < p; d++) {
+        const k = daysToTrough(d, p);
+        expect(k).toBeGreaterThanOrEqual(0);
+        expect(k).toBeLessThan(p);
+        expect(rhythmValue(d + k, p)).toBeLessThan(-0.985);
+        expect(k).not.toBe(daysToPeak(d, p));
+      }
+    }
+  });
+
+  it('다음 전환일은 실제로 전환일이다', () => {
+    for (const p of [PHYSICAL_PERIOD, EMOTIONAL_PERIOD, INTELLECTUAL_PERIOD]) {
+      for (let d = 0; d < p; d++) {
+        expect(isCriticalDay(d + daysToCritical(d, p), p)).toBe(true);
+      }
+    }
+  });
+
+  it('전환점 날짜는 남은 일수만큼 뒤의 날짜다', () => {
+    const tp = nextTurningPoints('1995-05-15', '2026-08-02', PHYSICAL_PERIOD);
+    const base = daysSinceBirth('1995-05-15', '2026-08-02');
+    expect(daysSinceBirth('2026-08-02', tp.peakIso)).toBe(tp.peakIn);
+    expect(daysSinceBirth('2026-08-02', tp.troughIso)).toBe(tp.troughIn);
+    expect(tp.peakIn).toBe(daysToPeak(base, PHYSICAL_PERIOD));
   });
 });

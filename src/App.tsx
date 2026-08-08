@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BannerAd } from './ads/BannerAd';
+import { RelatedApps } from './components/RelatedApps';
+import { APP_NAME } from './config';
 import { AD_GROUP_ID } from './ads/config';
 import { bumpInterstitial } from './ads/interstitial';
 import { DEEP_LINK, STORAGE_BIRTH, STORAGE_VISIT } from './config';
@@ -13,6 +15,7 @@ import {
   daysToPeak,
   isCriticalDay,
   isValidBirth,
+  nextTurningPoints,
   overallScore,
   rhythmPercent,
   statusLabel,
@@ -21,6 +24,7 @@ import {
   type CycleKey,
 } from './core/rhythm';
 import { advanceStreak, parseStreak, serializeStreak } from './core/streak';
+import { canShowRewarded, showRewarded } from './ads/rewarded';
 import { IconCalendar, IconFlame, IconRefresh, IconShare, IconWave } from './components/icons';
 
 const CYCLE_COLOR: Record<CycleKey, string> = {
@@ -50,6 +54,12 @@ function loadBirth(today: string): string {
 
 function mdLabel(iso: string): string {
   return `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일`;
+}
+
+/** '8월 12일(수) · 9일 뒤' — 오늘이면 '오늘' */
+function dayLabel(iso: string, inDays: number): string {
+  if (inDays === 0) return '오늘';
+  return `${mdLabel(iso)}(${weekdayKo(iso)}) · ${inDays}일 뒤`;
 }
 
 function Chart({ birth, today }: { birth: string; today: string }) {
@@ -190,6 +200,19 @@ export function App() {
   const advice = adviceFor(score, hasCritical);
   const outlook = useMemo(() => weekOutlook(birth, today, 7), [birth, today]);
   const { best, worst } = useMemo(() => bestWorst(outlook), [outlook]);
+
+  // 보너스: 세 리듬의 다음 고점·저점·전환일 날짜 (위 화면은 광고 없이 그대로 쓸 수 있다)
+  const [bonus, setBonus] = useState(false);
+  const [bonusLoading, setBonusLoading] = useState(false);
+  const unlockBonus = () => {
+    if (bonus || bonusLoading) return;
+    setBonusLoading(true);
+    showRewarded({ onReward: () => setBonus(true), onClose: () => setBonusLoading(false) });
+  };
+  const turning = useMemo(
+    () => CYCLES.map((c) => ({ cycle: c, tp: nextTurningPoints(birth, today, c.period) })),
+    [birth, today],
+  );
 
   const shareText = [
     `오늘의 바이오리듬 (${today})`,
@@ -357,6 +380,40 @@ export function App() {
         바이오리듬은 과학적으로 검증된 이론이 아니며, 건강·의사결정의 근거가 될 수 없는 재미로 보는 참고용
         콘텐츠예요. 생년월일은 휴대폰에만 저장돼요.
       </p>
+
+      {canShowRewarded() && !bonus && (
+        <button className="bonus-cta" onClick={unlockBonus} disabled={bonusLoading}>
+          {bonusLoading ? '광고 확인 중' : '광고 보고 다음 고점·저점 날짜 보기'}
+        </button>
+      )}
+      {bonus && (
+        <div className="panel">
+          <div className="score-head">
+            <IconCalendar />
+            <span>다음 고점·저점 날짜</span>
+          </div>
+          {turning.map(({ cycle, tp }) => (
+            <div key={cycle.key} className="rhythm-row">
+              <div className="rhythm-top">
+                <span className="rhythm-name">
+                  <span className="legend-dot" style={{ background: CYCLE_COLOR[cycle.key] }} />
+                  {cycle.label} <span className="rhythm-period">{cycle.period}일 주기</span>
+                </span>
+              </div>
+              <p className="rhythm-status">고점 {dayLabel(tp.peakIso, tp.peakIn)}</p>
+              <p className="rhythm-status">저점 {dayLabel(tp.troughIso, tp.troughIn)}</p>
+              <p className="rhythm-status">전환일 {dayLabel(tp.criticalIso, tp.criticalIn)}</p>
+            </div>
+          ))}
+          <p className="chart-note">
+            고점은 곡선이 +100%에, 저점은 -100%에 가장 가까워지는 날이고, 전환일은 곡선이 0선을
+            지나는 날이에요. 생년월일과 주기만으로 계산한 값이에요.
+          </p>
+        </div>
+      )}
+
+      {/* 컨디션을 챙기는 쪽과 생년월일을 쓰는 쪽으로 각각 이어진다 */}
+      <RelatedApps apps={['sleepcycle', 'mannaiclock']} currentAppName={APP_NAME} />
 
       {/* 배너는 sticky라 마지막에 와야 화면 하단에 붙는다 */}
       <BannerAd adGroupId={AD_GROUP_ID} />

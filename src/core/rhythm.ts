@@ -172,6 +172,50 @@ export function daysToPeak(days: number, period: number): number {
   return (peakPhase - phase + period) % period;
 }
 
+/** 해당 리듬이 다음으로 최저점(-100 부근)에 닿기까지 남은 일수 (오늘이면 0) */
+export function daysToTrough(days: number, period: number): number {
+  const troughPhase = Math.round((period * 3) / 4);
+  const phase = ((days % period) + period) % period;
+  return (troughPhase - phase + period) % period;
+}
+
+/** 다음 전환일(0선 교차)까지 남은 일수 (오늘이 전환일이면 0) */
+export function daysToCritical(days: number, period: number): number {
+  for (let i = 0; i <= period; i++) {
+    if (isCriticalDay(days + i, period)) return i;
+  }
+  return 0;
+}
+
+export interface TurningPoints {
+  peakIn: number;
+  peakIso: string;
+  troughIn: number;
+  troughIso: string;
+  criticalIn: number;
+  criticalIso: string;
+}
+
+/** 한 주기의 다음 고점·저점·전환일을 남은 일수와 날짜로 계산 */
+export function nextTurningPoints(
+  birthIso: string,
+  todayIso: string,
+  period: number,
+): TurningPoints {
+  const days = daysSinceBirth(birthIso, todayIso);
+  const peakIn = daysToPeak(days, period);
+  const troughIn = daysToTrough(days, period);
+  const criticalIn = daysToCritical(days, period);
+  return {
+    peakIn,
+    peakIso: addDaysIso(todayIso, peakIn),
+    troughIn,
+    troughIso: addDaysIso(todayIso, troughIn),
+    criticalIn,
+    criticalIso: addDaysIso(todayIso, criticalIn),
+  };
+}
+
 export interface DayPoint {
   /** 오늘 기준 오프셋 (-7..+7) */
   offset: number;

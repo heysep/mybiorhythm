@@ -164,3 +164,11 @@ input.field-input[type='date'] {
   }
   .score-big { font-size: 34px; }
 }
+
+/* ---------- 리워드 보너스 ---------- */
+.bonus-cta {
+  min-height: 48px; border-radius: 14px; width: 100%;
+  border: 1.5px dashed var(--indigo); color: var(--indigo-deep);
+  background: transparent; font-size: 14px; font-weight: 700;
+}
+.bonus-cta:disabled { opacity: 0.5; }
